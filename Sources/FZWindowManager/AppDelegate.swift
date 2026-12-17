@@ -49,30 +49,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             drag.start()
             return
         }
-        if initial {
-            let alert = NSAlert()
-            alert.messageText = "Accessibility permission required"
-            alert.informativeText = """
-            FZ Window Manager needs the Accessibility permission to detect window drags and to move and resize windows.
-
-            Open System Settings → Privacy & Security → Accessibility and enable "FZ Window Manager". \
-            Snapping starts automatically once the permission is granted.
-
-            On a managed (MDM) Mac this permission may be blocked by policy; ask your IT department instead of working around it.
-            """
-            alert.addButton(withTitle: "Open System Settings")
-            alert.addButton(withTitle: "Later")
-            NSApp.activate()
-            if alert.runModalWithoutAnimation() == .alertFirstButtonReturn {
-                // Registers the app in the list (without granting) and opens the settings page.
-                _ = Accessibility.isTrusted(prompt: true)
-                Accessibility.openAccessibilitySettings()
-            }
-        }
+        if initial { showPermissionAlert() }
         if permissionTimer == nil {
             permissionTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
                 self?.checkPermission(initial: false)
             }
+        }
+    }
+
+    private func showPermissionAlert() {
+        let alert = NSAlert()
+        alert.messageText = "Accessibility permission required"
+        var text = """
+        FZ Window Manager needs the Accessibility permission to detect window drags and to move and resize windows.
+
+        Open System Settings → Privacy & Security → Accessibility and enable "FZ Window Manager". \
+        Snapping starts automatically once the permission is granted.
+
+        Switch already on? Then the entry belongs to an earlier build. Click "Reset Entry", then enable the switch again.
+        """
+        if CodeSignature.isAdHoc {
+            text += "\n\nThis build is ad-hoc signed, so macOS treats every rebuild as a new app. Run scripts/create-signing-identity.sh once to keep the permission across updates (see INSTALLATION.md)."
+        }
+        text += "\n\nOn a managed (MDM) Mac this permission may be blocked by policy; ask your IT department instead of working around it."
+        alert.informativeText = text
+        alert.addButton(withTitle: "Open System Settings")
+        alert.addButton(withTitle: "Reset Entry…")
+        alert.addButton(withTitle: "Later")
+        NSApp.activate()
+        switch alert.runModalWithoutAnimation() {
+        case .alertFirstButtonReturn:
+            // Registers the app in the list (without granting) and opens the settings page.
+            _ = Accessibility.isTrusted(prompt: true)
+            Accessibility.openAccessibilitySettings()
+        case .alertSecondButtonReturn:
+            resetPermissionEntry()
+        default: break
+        }
+    }
+
+    /// Removes the stale entry and lets macOS list this build fresh. The user grants it again manually.
+    @objc private func resetPermissionEntry() {
+        let bundleID = Bundle.main.bundleIdentifier ?? "local.fzmac.windowmanager"
+        let ok = Accessibility.resetPermissionEntry(bundleID: bundleID)
+        lastResult = ok ? "Accessibility entry reset – enable the switch again" : "Resetting the Accessibility entry failed"
+        _ = Accessibility.isTrusted(prompt: true) // re-adds the current build to the list (switch off)
+        Accessibility.openAccessibilitySettings()
+        if !ok {
+            let alert = NSAlert()
+            alert.messageText = "Could not reset the Accessibility entry"
+            alert.informativeText = "Remove “FZ Window Manager” from the list with the − button in System Settings, then add it again with +.\n\nOr run in Terminal:\ntccutil reset Accessibility \(bundleID)"
+            alert.runModalWithoutAnimation()
         }
     }
 
@@ -154,6 +181,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
         info("Last: \(lastResult)")
+        info(CodeSignature.isAdHoc ? "Signature: ad-hoc (permission must be re-granted after each rebuild)"
+                                   : "Signature: \(CodeSignature.signerName ?? "certificate")")
         menu.addItem(.separator())
 
         let pause = NSMenuItem(title: "Pause Snapping", action: #selector(togglePause), keyEquivalent: "")
@@ -162,7 +191,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(pause)
         add(menu, "Reload Configuration", #selector(reloadAction))
         add(menu, "Open Zone Editor", #selector(openEditor))
-        if !trusted { add(menu, "Open Accessibility Settings…", #selector(openAXSettings)) }
+        if !trusted {
+            add(menu, "Open Accessibility Settings…", #selector(openAXSettings))
+            add(menu, "Reset Accessibility Entry (switch on but not working)…", #selector(resetPermissionEntry))
+        }
         let login = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         login.target = self

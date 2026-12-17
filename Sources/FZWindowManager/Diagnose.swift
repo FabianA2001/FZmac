@@ -16,6 +16,7 @@ enum Diagnose {
         case .loaded(let c, let migrated): config = c; print("Config: ok (\(c.profiles.count) profiles\(migrated ? ", migrated" : ""))")
         }
         print("Accessibility trusted: \(Accessibility.isTrusted(prompt: false))")
+        print("Signature: \(CodeSignature.isAdHoc ? "ad-hoc" : (CodeSignature.signerName ?? "certificate"))")
         print("Stage Manager active: \(Accessibility.isStageManagerActive())")
         print("Primary height: \(DisplayProvider.primaryHeight)")
         let ids = MonitorIdentity.identities(for: displays)

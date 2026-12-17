@@ -25,6 +25,23 @@ public enum Accessibility {
         }
     }
 
+    /// Removes this app's entry from the Accessibility list (`tccutil reset Accessibility <bundle id>`).
+    /// Only ever removes a grant, never grants anything. Used when a stale entry from an earlier
+    /// (differently signed) build shows the switch as on although the permission does not apply.
+    @discardableResult
+    public static func resetPermissionEntry(bundleID: String) -> Bool {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        p.arguments = ["reset", "Accessibility", bundleID]
+        do {
+            try p.run()
+            p.waitUntilExit()
+            return p.terminationStatus == 0
+        } catch {
+            return false
+        }
+    }
+
     /// Stage Manager state (D6), read from the system's WindowManager preferences.
     public static func isStageManagerActive() -> Bool {
         let v = CFPreferencesCopyAppValue("GloballyEnabled" as CFString, "com.apple.WindowManager" as CFString)

@@ -25,6 +25,17 @@ for APP in "FZ Window Manager.app" "FZ Zone Editor.app"; do
   codesign -dv "$DEST/$APP" 2>&1 | grep -E "^(Identifier|Authority|Signature)" | sed 's/^/    /' || true
 done
 
+# An ad-hoc signed build has a new code identity every time. The old Accessibility entry then shows the
+# switch as on but no longer applies to the new build. Remove only that stale entry (never grants anything).
+WM="$DEST/FZ Window Manager.app"
+if codesign -dv "$WM" 2>&1 | grep -q "Signature=adhoc"; then
+  echo "==> Ad-hoc signed build: removing the stale Accessibility entry of the previous build"
+  tccutil reset Accessibility local.fzmac.windowmanager >/dev/null 2>&1 \
+    && echo "    Done. Enable 'FZ Window Manager' again in System Settings → Privacy & Security → Accessibility." \
+    || echo "    Could not reset; remove the entry with − in System Settings and add it again."
+  echo "    Tip: run scripts/create-signing-identity.sh once to avoid this after every update."
+fi
+
 echo
 echo "Next steps:"
 echo "  1. open \"$DEST/FZ Zone Editor.app\"   – create profiles/zones and Save"

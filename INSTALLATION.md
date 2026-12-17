@@ -74,6 +74,19 @@ The script asks for your login password to trust the certificate for code signin
 - **Separate identities:** each Mac signs its own builds. Apps built on Mac A need a one-time
   re-grant on Mac B.
 
+### Troubleshooting: "switch is on, but the app says the permission is missing"
+
+This happens after rebuilding an **ad-hoc signed** app. The list still shows the entry of the old build,
+but it does not apply to the new one. Fix it in any of these ways (each removes only the stale entry):
+
+- In the Window Manager menu, choose **Reset Accessibility Entry…** (also offered in the start-up alert),
+  then enable the switch again;
+- or run `tccutil reset Accessibility local.fzmac.windowmanager`, restart the app and enable the switch;
+- or remove the entry with **−** in System Settings and add the app again with **+**.
+
+`scripts/install.sh` does the reset automatically when it installs an ad-hoc signed build. The Window
+Manager menu shows the current signature ("Signature: ad-hoc" or the certificate name).
+
 After installing an update, open the Window Manager menu. If it shows "⚠︎ Accessibility permission
 missing", re-enable the switch in System Settings (remove the old entry with **−** if the switch is
 already on but has no effect).

@@ -48,6 +48,12 @@ changed later; the place to change it is given in brackets.
 | A35 | Canvas labels | Moved from center to top-left corner | Nested zones' labels overlapped | `ZoneCanvasNSView.draw` |
 | A36 | Dev aid | Editor `--select <zoneId>` (with `--snapshot`); snapshots use the light appearance | Verify the selection rendering without screen recording | `EditorAppDelegate` |
 
+### Fix: stale Accessibility entry after ad-hoc rebuild (2026-12-17)
+
+| # | Topic | Decision | Reason | Where |
+|---|-------|----------|--------|-------|
+| A37 | Stale TCC entry | "Reset Accessibility Entry…" (menu + start-up alert) runs `tccutil reset Accessibility local.fzmac.windowmanager`, then re-lists the app; the user enables the switch again. `install.sh` does the reset automatically for ad-hoc builds. The menu and `--diagnose` show the signature type | Ad-hoc builds get a new code identity per build; the old entry looks enabled but does not apply. Resetting only removes a grant (no bypass, spec §6.3) | `AppDelegate`, `Accessibility.resetPermissionEntry`, `CodeSignature`, `install.sh` |
+
 ## Deviations / limitations found
 
 - **Synthetic end-to-end drag test not executed.** Global drag → overlay → snap needs a real mouse. The
