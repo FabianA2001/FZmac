@@ -1,0 +1,40 @@
+{
+  "monitors" : [
+    {
+      "displayName" : "Acer XF240H",
+      "key" : "edid:1138:1138:2215653339",
+      "modelId" : 1138,
+      "profileId" : "B0A7E7A4-2B53-4C8B-9E0B-6E8E4D8C1F02",
+      "serialNumber" : 2215653339,
+      "uuid" : "F98B6983-0E18-1239-0857-D6964E3302DB",
+      "vendorId" : 1138
+    }
+  ],
+  "profiles" : [
+    {
+      "id" : "5C3F3B9E-7A0D-4C61-9B53-0F1C2E7D9A01",
+      "name" : "Laptop",
+      "orientation" : "landscape",
+      "zones" : [
+        { "height" : 1, "id" : "Z-LEFT", "name" : "Left", "width" : 0.5, "x" : 0, "y" : 0 },
+        { "height" : 1, "id" : "Z-RIGHT", "name" : "Right", "width" : 0.5, "x" : 0.5, "y" : 0 },
+        { "height" : 0.8, "id" : "Z-CENTER", "name" : "Center (overlaps)", "width" : 0.6, "x" : 0.2, "y" : 0.1 }
+      ]
+    },
+    {
+      "id" : "B0A7E7A4-2B53-4C8B-9E0B-6E8E4D8C1F02",
+      "name" : "Portrait",
+      "orientation" : "portrait",
+      "zones" : [
+        { "height" : 0.5, "id" : "Z-TOP", "name" : "Top", "width" : 1, "x" : 0, "y" : 0 },
+        { "height" : 0.5, "id" : "Z-BOTTOM", "name" : "Bottom", "width" : 1, "x" : 0, "y" : 0.5 }
+      ]
+    }
+  ],
+  "schemaVersion" : 1,
+  "settings" : {
+    "defaultProfileId" : "5C3F3B9E-7A0D-4C61-9B53-0F1C2E7D9A01",
+    "overlay" : { "color" : "#3D8BFF", "highlightOpacity" : 0.4, "zoneOpacity" : 0.18 },
+    "suppressModifier" : "shift"
+  }
+}
