@@ -15,4 +15,7 @@ Each work package (WP) ends with `swift test` green (where applicable) and one c
 | WP8 | Scripts: build, package-release, install, create-signing-identity, preflight | WP6, WP7 | `scripts/build.sh` produces 2 signed .app + zip |
 | WP9 | Docs: README, BUILDING.md, INSTALLATION.md, manual test protocol, agent-decisions | all | Committed and pushed |
 
+| WP10 | F1: zone list + Add Zone (`ZoneEditing.listRows`, `defaultNewZoneRect`, `ZoneList` view) | WP7 | UT AC-F1-1/3 green; MT-F1 prepared |
+| WP11 | F2: `Zone.activationPoint`, validation, `ZoneHitTester.targetZone`, overlay circles, editor placement mode | WP3, WP7 | UT AC-F2-1..7 green; MT-F2 prepared |
+
 Out of order changes or deviations are recorded in `spec/agent-decisions.md`.

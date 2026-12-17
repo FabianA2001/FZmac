@@ -9,17 +9,30 @@ final class ZoneCanvasNSView: NSView {
     var selectedId: String? { didSet { needsDisplay = true } }
     var aspect: Double = 1.6 { didSet { needsDisplay = true } }
     var accent = NSColor.fromHex(OverlayStyle.defaultColor)
+    /// Width in points of the represented reference area (scales activation circles, R-F2-8).
+    var referenceWidth: Double = 1440 { didSet { needsDisplay = true } }
+    var placingActivation = false {
+        didSet {
+            guard placingActivation != oldValue else { return }
+            window?.invalidateCursorRects(for: self)
+            needsDisplay = true
+        }
+    }
 
     var onSelect: (String?) -> Void = { _ in }
     var onChange: (String, NormRect) -> Void = { _, _ in }
     var onCreate: (NormRect) -> Void = { _ in }
     var onDelete: () -> Void = {}
+    var onPlaceActivation: (NormPoint) -> Void = { _ in }
+    var onMoveActivation: (String, NormPoint) -> Void = { _, _ in }
+    var onCancelPlacement: () -> Void = {}
 
     private enum Mode {
         case none
         case move(id: String, start: NormRect, from: (x: Double, y: Double))
         case resize(id: String, start: NormRect, edges: ZoneEditing.Edges)
         case create(from: (x: Double, y: Double))
+        case moveCircle(id: String)
     }
 
     private var mode: Mode = .none
@@ -51,6 +64,21 @@ final class ZoneCanvasNSView: NSView {
         return (Double((pt.x - p.minX) / p.width), Double((pt.y - p.minY) / p.height))
     }
 
+    /// Activation circle radius in view points.
+    private var circleRadius: CGFloat {
+        ZoneHitTester.activationRadius * preview.width / CGFloat(max(referenceWidth, 1))
+    }
+
+    private func circleCenter(_ z: Zone) -> CGPoint? {
+        guard let a = z.activationPoint else { return nil }
+        let p = preview
+        return CGPoint(x: p.minX + a.x * p.width, y: p.minY + a.y * p.height)
+    }
+
+    override func resetCursorRects() {
+        if placingActivation { addCursorRect(preview, cursor: .crosshair) }
+    }
+
     private var thresholds: (x: Double, y: Double) {
         let p = preview
         return (Double(Self.snapPoints / max(p.width, 1)), Double(Self.snapPoints / max(p.height, 1)))
@@ -77,29 +105,77 @@ final class ZoneCanvasNSView: NSView {
             accent.withAlphaComponent(selected ? 0.45 : 0.22).setFill()
             NSBezierPath(rect: r).fill()
             let border = NSBezierPath(rect: r.insetBy(dx: 0.5, dy: 0.5))
-            border.lineWidth = selected ? 2 : 1
-            (selected ? NSColor.white : accent.withAlphaComponent(0.9)).setStroke()
+            border.lineWidth = 1
+            accent.withAlphaComponent(0.9).setStroke()
             border.stroke()
             let label = "\(z.name.isEmpty ? "Zone" : z.name)  #\(index + 1)\n"
                 + String(format: "%.1f%%, %.1f%%  %.1f×%.1f%%", z.x * 100, z.y * 100, z.width * 100, z.height * 100)
-            let para = NSMutableParagraphStyle()
-            para.alignment = .center
-            let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.white,
-                                                        .paragraphStyle: para]
+            // Labels sit in the top-left corner so nested/overlapping zones stay readable.
+            let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.white]
             let s = NSAttributedString(string: label, attributes: attrs)
-            let size = s.boundingRect(with: r.size, options: [.usesLineFragmentOrigin]).size
-            s.draw(with: CGRect(x: r.minX, y: r.midY - size.height / 2, width: r.width, height: size.height),
-                   options: [.usesLineFragmentOrigin])
-            if selected {
-                NSColor.white.setFill()
-                for h in handles(for: r) { NSBezierPath(rect: h.rect).fill() }
+            let box = r.insetBy(dx: 5, dy: 4)
+            if box.width > 20 && box.height > 12 {
+                s.draw(with: box, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
             }
+        }
+        // The selected zone's outline and handles are drawn on top, so covered zones stay visible (R-F1-5).
+        if let sel = zones.first(where: { $0.id == selectedId }) {
+            let r = viewRect(sel.rect)
+            let border = NSBezierPath(rect: r.insetBy(dx: 1, dy: 1))
+            border.lineWidth = 2
+            NSColor.white.setStroke()
+            border.stroke()
+            NSColor.white.setFill()
+            for h in handles(for: r) { NSBezierPath(rect: h.rect).fill() }
+            if let c = circleCenter(sel) {
+                let line = NSBezierPath()
+                line.move(to: c)
+                line.line(to: CGPoint(x: r.midX, y: r.midY))
+                line.setLineDash([5, 4], count: 2, phase: 0)
+                line.lineWidth = 1.5
+                line.stroke()
+            }
+        }
+        drawCircles()
+        if placingActivation {
+            let hint = NSAttributedString(string: "Click to place the activation circle · Esc to cancel", attributes: [
+                .font: NSFont.systemFont(ofSize: 12, weight: .medium), .foregroundColor: NSColor.labelColor,
+            ])
+            hint.draw(at: CGPoint(x: p.minX, y: max(2, p.minY - 20)))
         }
         if let d = draft {
             let path = NSBezierPath(rect: viewRect(d))
             path.setLineDash([4, 3], count: 2, phase: 0)
             NSColor.white.setStroke()
             path.stroke()
+        }
+    }
+
+    private func drawCircles() {
+        let radius = circleRadius
+        for (index, z) in zones.enumerated() {
+            guard let c = circleCenter(z) else { continue }
+            let selected = z.id == selectedId
+            let path = NSBezierPath(ovalIn: CGRect(x: c.x - radius, y: c.y - radius, width: radius * 2, height: radius * 2))
+            accent.withAlphaComponent(selected ? 0.9 : 0.6).setFill()
+            path.fill()
+            path.lineWidth = selected ? 2 : 1
+            NSColor.white.setStroke()
+            path.stroke()
+            let label = NSAttributedString(string: "\(index + 1)", attributes: [
+                .font: NSFont.systemFont(ofSize: max(8, radius * 0.8), weight: .bold), .foregroundColor: NSColor.white,
+            ])
+            let size = label.size()
+            label.draw(at: CGPoint(x: c.x - size.width / 2, y: c.y - size.height / 2))
+        }
+    }
+
+    /// Topmost zone whose activation circle contains the view point (same priority as the overlay).
+    private func circleZone(at pt: CGPoint) -> Zone? {
+        let r = max(circleRadius, 6) // keep tiny circles clickable
+        return zones.reversed().first { z in
+            guard let c = circleCenter(z) else { return false }
+            return hypot(pt.x - c.x, pt.y - c.y) <= r
         }
     }
 
@@ -120,6 +196,15 @@ final class ZoneCanvasNSView: NSView {
         window?.makeFirstResponder(self)
         let pt = convert(event.locationInWindow, from: nil)
         let n = norm(pt)
+        if placingActivation {
+            if let a = ZoneEditing.activationPoint(at: n) { onPlaceActivation(a) }
+            return
+        }
+        if let z = circleZone(at: pt) {
+            onSelect(z.id)
+            mode = .moveCircle(id: z.id)
+            return
+        }
         if let sel = zones.first(where: { $0.id == selectedId }),
            let h = handles(for: viewRect(sel.rect)).first(where: { $0.rect.insetBy(dx: -3, dy: -3).contains(pt) }) {
             mode = .resize(id: sel.id, start: sel.rect, edges: h.edges)
@@ -139,6 +224,8 @@ final class ZoneCanvasNSView: NSView {
         let t = thresholds
         switch mode {
         case .none: return
+        case .moveCircle(let id):
+            if let a = ZoneEditing.activationPoint(at: n) { onMoveActivation(id, a) }
         case .move(let id, let start, let from):
             let moved = ZoneEditing.move(start, dx: n.x - from.x, dy: n.y - from.y)
             onChange(id, ZoneEditing.snapMoved(moved, others: others(excluding: id), thresholdX: t.x, thresholdY: t.y))
@@ -166,7 +253,11 @@ final class ZoneCanvasNSView: NSView {
     }
 
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == 51 || event.keyCode == 117 { onDelete() } else { super.keyDown(with: event) } // delete / fwd delete
+        switch event.keyCode {
+        case 53 where placingActivation: onCancelPlacement() // Esc
+        case 51, 117: onDelete() // delete / forward delete
+        default: super.keyDown(with: event)
+        }
     }
 }
 
@@ -175,7 +266,10 @@ struct ZoneCanvas: NSViewRepresentable {
 
     func makeNSView(context: Context) -> ZoneCanvasNSView {
         let v = ZoneCanvasNSView()
-        v.onSelect = { model.selectedZoneId = $0 }
+        v.onSelect = { model.selectZone($0) }
+        v.onPlaceActivation = { model.placeActivation(at: $0) }
+        v.onMoveActivation = { model.setActivationPoint(zoneId: $0, $1) }
+        v.onCancelPlacement = { model.placingActivation = false }
         v.onChange = { model.updateZone(id: $0, rect: $1) }
         v.onCreate = { model.addZone($0) }
         v.onDelete = { model.deleteSelectedZone() }
@@ -187,5 +281,8 @@ struct ZoneCanvas: NSViewRepresentable {
         v.selectedId = model.selectedZoneId
         v.aspect = model.canvasAspect
         v.accent = NSColor.fromHex(model.config.settings.overlay.color)
+        v.referenceWidth = Double(model.referenceSize.width)
+        v.placingActivation = model.placingActivation
+        if model.placingActivation { v.window?.makeFirstResponder(v) } // so Esc reaches the canvas
     }
 }

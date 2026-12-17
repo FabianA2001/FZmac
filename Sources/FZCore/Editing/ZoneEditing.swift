@@ -95,6 +95,20 @@ public enum ZoneEditing {
         return out
     }
 
+    /// Default rect for a zone created with the "Add Zone" button (R-F1-6).
+    public static let defaultNewZoneRect = NormRect(x: 0.25, y: 0.25, width: 0.5, height: 0.5)
+
+    /// Zone list order (R-F1-3): topmost first, paired with the 1-based z-order number.
+    public static func listRows(_ zones: [Zone]) -> [(number: Int, zone: Zone)] {
+        zones.enumerated().reversed().map { ($0.offset + 1, $0.element) }
+    }
+
+    /// Activation circle position for a click at a normalized point, clamped to the area (R-F2-2).
+    public static func activationPoint(at p: (x: Double, y: Double)) -> NormPoint? {
+        guard p.x.isFinite, p.y.isFinite else { return nil }
+        return NormPoint(x: clamp01(p.x), y: clamp01(p.y))
+    }
+
     /// Z-order (D1): last element is topmost.
     public static func bringToFront(_ zones: [Zone], id: String) -> [Zone] {
         guard let i = zones.firstIndex(where: { $0.id == id }) else { return zones }

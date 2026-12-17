@@ -163,6 +163,11 @@ public enum ConfigValidator {
         if z.height <= 0 { e.append("\(path).height: must be > 0") }
         if z.x + z.width > 1 + epsilon { e.append("\(path): x + width must be <= 1") }
         if z.y + z.height > 1 + epsilon { e.append("\(path): y + height must be <= 1") }
+        if let a = z.activationPoint {
+            for (name, v) in [("x", a.x), ("y", a.y)] where !v.isFinite || v < -epsilon || v > 1 + epsilon {
+                e.append("\(path).activationPoint.\(name): must be between 0 and 1")
+            }
+        }
         return e
     }
 }

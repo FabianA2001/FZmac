@@ -31,6 +31,23 @@ changed later; the place to change it is given in brackets.
 | A23 | Minimized windows | Ignored (no session) | Spec left it open; safest choice | `SnapSession.mouseDown` |
 | A24 | Auto-hidden menu bar | Reference area = full screen height (macOS reports no top inset) | Follows `visibleFrame`; documented | `CoordinateSpace.referenceArea` |
 
+### Features F1/F2 (2026-12-17)
+
+| # | Topic | Decision | Reason | Where |
+|---|-------|----------|--------|-------|
+| A25 | Zone list placement | Right inspector column, between the profile and zone sections | Left column stays for profiles/monitors | `ZoneList` |
+| A26 | Zone list order | Topmost first, with the `#n` z-order number | Like a layer list; matches "who wins" | `ZoneEditing.listRows` |
+| A27 | "Add Zone" default rect | x 25 %, y 25 %, 50 % × 50 %, topmost, selected | Visible and easy to adjust | `ZoneEditing.defaultNewZoneRect` |
+| A28 | Selected zone drawn on top in the canvas | The outline and handles of the selected zone are drawn above all others | Covered zones selected via the list must be editable | `ZoneCanvasNSView.draw` |
+| A29 | Circle radius | Fixed 18 pt (36 pt diameter), not configurable | "Small circle"; minimal scope | `ZoneHitTester.activationRadius` |
+| A30 | Circle position | Anywhere in the reference area (also outside its zone), max one per zone | Covered zones need a free spot elsewhere | R-F2-2 |
+| A31 | Circle priority | A circle beats zone areas; among circles the topmost zone wins | Deterministic, consistent with D1 | `ZoneHitTester.targetZone` |
+| A32 | Schema | Optional `activationPoint`, `schemaVersion` stays 1 | Additive change; both apps ship together | configuration-schema.md |
+| A33 | Placement UX | "Place Activation Circle" → crosshair → click; Esc cancels; drag the circle to move it; "Remove" | "Must be placed actively" | `EditorModel.placingActivation` |
+| A34 | Circle label | Zone number (`#n`) in the circle, in the overlay and the editor | Connects the circle to its zone | `OverlayView`, canvas |
+| A35 | Canvas labels | Moved from center to top-left corner | Nested zones' labels overlapped | `ZoneCanvasNSView.draw` |
+| A36 | Dev aid | Editor `--select <zoneId>` (with `--snapshot`); snapshots use the light appearance | Verify the selection rendering without screen recording | `EditorAppDelegate` |
+
 ## Deviations / limitations found
 
 - **Synthetic end-to-end drag test not executed.** Global drag → overlay → snap needs a real mouse. The

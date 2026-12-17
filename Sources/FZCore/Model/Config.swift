@@ -144,21 +144,26 @@ public struct Zone: Codable, Equatable, Identifiable, Sendable {
     public var y: Double
     public var width: Double
     public var height: Double
+    /// Optional activation circle center (F2), normalized in the reference area. Nil = no circle.
+    public var activationPoint: NormPoint?
 
-    public init(id: String = UUID().uuidString, name: String = "", x: Double, y: Double, width: Double, height: Double) {
+    public init(id: String = UUID().uuidString, name: String = "", x: Double, y: Double, width: Double, height: Double,
+                activationPoint: NormPoint? = nil) {
         self.id = id
         self.name = name
         self.x = x
         self.y = y
         self.width = width
         self.height = height
+        self.activationPoint = activationPoint
     }
 
-    public init(id: String = UUID().uuidString, name: String = "", rect: NormRect) {
-        self.init(id: id, name: name, x: rect.x, y: rect.y, width: rect.width, height: rect.height)
+    public init(id: String = UUID().uuidString, name: String = "", rect: NormRect, activationPoint: NormPoint? = nil) {
+        self.init(id: id, name: name, x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+                  activationPoint: activationPoint)
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, x, y, width, height }
+    enum CodingKeys: String, CodingKey { case id, name, x, y, width, height, activationPoint }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -168,12 +173,20 @@ public struct Zone: Codable, Equatable, Identifiable, Sendable {
         y = try c.decode(Double.self, forKey: .y)
         width = try c.decode(Double.self, forKey: .width)
         height = try c.decode(Double.self, forKey: .height)
+        activationPoint = try c.decodeIfPresent(NormPoint.self, forKey: .activationPoint)
     }
 
     public var rect: NormRect {
         get { NormRect(x: x, y: y, width: width, height: height) }
         set { x = newValue.x; y = newValue.y; width = newValue.width; height = newValue.height }
     }
+}
+
+/// A normalized point (0...1) in the reference area, origin top-left.
+public struct NormPoint: Codable, Equatable, Sendable {
+    public var x: Double
+    public var y: Double
+    public init(x: Double, y: Double) { self.x = x; self.y = y }
 }
 
 /// Binds a physical monitor (by key) to a profile. Kept while disconnected (R-MON-3).

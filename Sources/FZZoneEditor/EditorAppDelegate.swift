@@ -8,7 +8,10 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMainMenu()
+        let args = CommandLine.arguments
+        if args.contains("--snapshot") { NSApp.appearance = NSAppearance(named: .aqua) } // readable PNGs
         model = EditorModel()
+        if let i = args.firstIndex(of: "--select"), i + 1 < args.count { model.selectZone(args[i + 1]) }
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1180, height: 720),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)

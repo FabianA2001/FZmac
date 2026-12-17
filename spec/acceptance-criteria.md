@@ -31,4 +31,6 @@ test in `docs/manual-test-protocol.md`.
 | AC-24 | No animations: overlay show/hide/highlight/screen switch and editor UI are immediate. | R-NF-2 | code review checklist, MT-ANIM-1 |
 | AC-25 | Missing Accessibility permission: the WM shows the state and guidance and does not snap; after the grant it starts without a restart. | R-WM-2 | MT-PERM-1 |
 | AC-26 | Stage Manager active → no overlay or snap. | R-SNAP-6 | UT [SnapSessionTests.stageManagerIgnored], MT-SNAP-6 |
+| AC-F1-1..4 | Zone list and "Add Zone" button | F1 | see `spec/features/F1-zone-list.md` |
+| AC-F2-1..8 | Activation circles | F2 | see `spec/features/F2-activation-circle.md` |
 | AC-27 | Size not settable → only the position is set. | R-SNAP-7 | UT [SnapSessionTests.sizeNotSettable] |

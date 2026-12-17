@@ -63,6 +63,22 @@ via Zone Editor → Import… → Save, then WM → Reload Configuration. Tip: w
 | MT-ED-8 | Rotated monitor: click "Preview" | The canvas is portrait-shaped; orientation warning when a landscape profile is assigned | |
 | MT-ED-9 | Close with unsaved changes | Asks Save / Cancel / Don't Save | |
 
+## F1: Zone list
+| ID | Steps | Expected | Result |
+|----|-------|----------|--------|
+| MT-F1-1 | Select the profile "Laptop" (example config) | List shows 4 zones, topmost first (#4 Center … #1 Left) | |
+| MT-F1-2 | Click "Focus (covered…)" in the list | Zone is selected, its outline/handles are drawn on top in the preview, the inspector shows it; it can be resized via handles/percent fields | |
+| MT-F1-3 | Click "Add Zone" | New zone 25 %/25 %/50 %×50 % appears, topmost (#n at top of the list), selected | |
+| MT-F1-4 | Switch the profile / click "Preview" on another monitor; select a zone in the canvas | List updates immediately; row highlight follows the canvas selection | |
+
+## F2: Activation circle
+| ID | Steps | Expected | Result |
+|----|-------|----------|--------|
+| MT-F2-1 | Example config: drag a window, move the cursor onto circle "3" at the bottom center, release | Circle and zone "Focus" highlight; window snaps into Focus (35 %/30 %, 30 %×40 %) although Center covers it | |
+| MT-F2-2 | Editor: select a zone without a circle → nothing drawn. "Place Activation Circle", press Esc → no circle. Place again and click → circle appears. Drag the circle; "Remove" | Behaves as described; Save and reload in the WM shows the change | |
+| MT-F2-3 | During a drag, move the cursor in and out of a circle; cross to another screen | Highlight switches instantly, no fade; circles only on the screen whose profile defines them | |
+| MT-F2-4 | Release just outside a circle (≈ 20 pt from its center) | The normal topmost zone at that spot is used | |
+
 ## Configuration errors
 | ID | Steps | Expected | Result |
 |----|-------|----------|--------|

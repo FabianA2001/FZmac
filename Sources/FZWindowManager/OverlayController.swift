@@ -5,6 +5,8 @@ import FZPlatform
 /// Draws the zones of one screen. Flipped so that y grows downward like CG coordinates.
 final class OverlayView: NSView {
     var zones: [(id: String, name: String, rect: CGRect)] = []
+    /// Activation circles (F2) in view coordinates; `number` is the zone's z-order position.
+    var circles: [(zoneId: String, number: Int, center: CGPoint)] = []
     var highlightedId: String?
     var style = OverlayStyle()
 
@@ -30,6 +32,24 @@ final class OverlayView: NSView {
                 let size = s.size()
                 s.draw(at: CGPoint(x: r.midX - size.width / 2, y: r.midY - size.height / 2))
             }
+        }
+        // Circles are drawn above all zones (R-F2-5).
+        let radius = ZoneHitTester.activationRadius
+        for c in circles {
+            let highlighted = c.zoneId == highlightedId
+            let rect = CGRect(x: c.center.x - radius, y: c.center.y - radius, width: radius * 2, height: radius * 2)
+            let path = NSBezierPath(ovalIn: rect)
+            base.withAlphaComponent(highlighted ? 0.85 : 0.45).setFill()
+            path.fill()
+            NSColor.white.withAlphaComponent(highlighted ? 1 : 0.8).setStroke()
+            path.lineWidth = highlighted ? 3 : 1.5
+            path.stroke()
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: 13, weight: .bold), .foregroundColor: NSColor.white,
+            ]
+            let label = NSAttributedString(string: "\(c.number)", attributes: attrs)
+            let size = label.size()
+            label.draw(at: CGPoint(x: c.center.x - size.width / 2, y: c.center.y - size.height / 2))
         }
     }
 }
@@ -65,6 +85,10 @@ final class OverlayController {
             view.zones = s.profile.zones.map { z in
                 let r = ZoneGeometry.pointRect(for: z.rect, in: s.display.referenceArea)
                 return (z.id, z.name, r.offsetBy(dx: -origin.x, dy: -origin.y))
+            }
+            view.circles = s.profile.zones.enumerated().compactMap { i, z in
+                guard let c = ZoneHitTester.activationCenter(of: z, area: s.display.referenceArea) else { return nil }
+                return (z.id, i + 1, CGPoint(x: c.x - origin.x, y: c.y - origin.y))
             }
             panel.contentView = view
             panel.setFrame(frameAK, display: false)

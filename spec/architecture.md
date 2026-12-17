@@ -79,6 +79,13 @@ The overlay window: `NSPanel` borderless, `ignoresMouseEvents`, level `.screenSa
 `animationBehavior = .none`, `hasShadow = false`. The content view draws in `draw(_:)`
 (layer-backed with `NSNull` actions disabled).
 
+## Activation circles (F2)
+
+`ZoneHitTester.targetZone` = `activationZone` (topmost zone whose circle, radius 18 pt around
+`area.origin + activationPoint × area.size`, contains the cursor) `??` `topmostZone`. `SnapSession`
+uses `targetZone` for both the overlay highlight and the mouse-up decision, so what is highlighted is
+always what gets snapped. The overlay draws circles above all zones.
+
 ## Editor
 
 SwiftUI `NavigationSplitView`-free layout (an HStack with a sidebar, canvas and inspector, to avoid

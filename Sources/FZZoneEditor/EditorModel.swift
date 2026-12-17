@@ -12,6 +12,8 @@ final class EditorModel: ObservableObject {
     @Published var previewDisplayIndex: Int?
     @Published private(set) var displays: [DisplayDescriptor] = []
     @Published var statusMessage = ""
+    /// True while waiting for the canvas click that places the selected zone's activation circle (R-F2-7).
+    @Published var placingActivation = false
 
     /// The file on disk was broken; back it up before the first save (R-ED-9).
     private var backupBeforeSave: String?
@@ -110,6 +112,7 @@ final class EditorModel: ObservableObject {
     func selectProfile(_ id: String) {
         selectedProfileId = id
         selectedZoneId = nil
+        placingActivation = false
         previewDisplayIndex = displayIndexUsing(profileId: id)
     }
 
@@ -124,7 +127,7 @@ final class EditorModel: ObservableObject {
     func duplicateSelectedProfile() {
         guard let p = selectedProfile else { return }
         let copy = Profile(name: p.name + " Copy", orientation: p.orientation,
-                           zones: p.zones.map { Zone(name: $0.name, rect: $0.rect) })
+                           zones: p.zones.map { Zone(name: $0.name, rect: $0.rect, activationPoint: $0.activationPoint) })
         config.profiles.append(copy)
         selectProfile(copy.id)
     }
@@ -172,11 +175,46 @@ final class EditorModel: ObservableObject {
         }
         config.profiles[i].zones = Templates.make(kind)
         selectedZoneId = nil
+        placingActivation = false
     }
 
     // MARK: Zones
 
     var zones: [Zone] { selectedProfile?.zones ?? [] }
+
+    func selectZone(_ id: String?) {
+        if id != selectedZoneId { placingActivation = false }
+        selectedZoneId = id
+    }
+
+    /// "Add Zone" button (R-F1-6): default rect, topmost, selected.
+    func addDefaultZone() { addZone(ZoneEditing.defaultNewZoneRect) }
+
+    /// Size in points of the area the canvas represents; used to scale activation circles (R-F2-8).
+    var referenceSize: CGSize {
+        if let i = previewDisplayIndex, displays.indices.contains(i) { return displays[i].referenceArea.size }
+        return selectedProfile?.orientation == .portrait ? CGSize(width: 1080, height: 1890) : CGSize(width: 1440, height: 870)
+    }
+
+    func togglePlacingActivation() {
+        placingActivation = selectedZoneId != nil && !placingActivation
+    }
+
+    func setActivationPoint(zoneId: String, _ point: NormPoint?) {
+        mutateZones { zs in if let i = zs.firstIndex(where: { $0.id == zoneId }) { zs[i].activationPoint = point } }
+    }
+
+    func placeActivation(at point: NormPoint) {
+        guard placingActivation, let id = selectedZoneId else { return }
+        setActivationPoint(zoneId: id, point)
+        placingActivation = false
+    }
+
+    func removeActivation() {
+        guard let id = selectedZoneId else { return }
+        setActivationPoint(zoneId: id, nil)
+        placingActivation = false
+    }
     var selectedZone: Zone? { zones.first { $0.id == selectedZoneId } }
 
     private func mutateZones(_ f: (inout [Zone]) -> Void) {
@@ -209,6 +247,7 @@ final class EditorModel: ObservableObject {
         guard let id = selectedZoneId else { return }
         mutateZones { $0.removeAll { $0.id == id } }
         selectedZoneId = nil
+        placingActivation = false
     }
 
     func bringToFront() { if let id = selectedZoneId { mutateZones { $0 = ZoneEditing.bringToFront($0, id: id) } } }

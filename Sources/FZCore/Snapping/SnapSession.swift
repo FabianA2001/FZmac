@@ -2,6 +2,30 @@ import CoreGraphics
 import Foundation
 
 public enum ZoneHitTester {
+    /// Radius of an activation circle on screen, in points (F2, R-F2-3).
+    public static let activationRadius: CGFloat = 18
+
+    /// Center of a zone's activation circle in CG coords, or nil if the zone has none.
+    public static func activationCenter(of zone: Zone, area: CGRect) -> CGPoint? {
+        guard let a = zone.activationPoint else { return nil }
+        return CGPoint(x: area.minX + CGFloat(a.x) * area.width, y: area.minY + CGFloat(a.y) * area.height)
+    }
+
+    /// Zone of the topmost activation circle containing `point` (distance <= radius), or nil (R-F2-4).
+    public static func activationZone(at point: CGPoint, profile: Profile, area: CGRect) -> Zone? {
+        for zone in profile.zones.reversed() {
+            guard let c = activationCenter(of: zone, area: area) else { continue }
+            let dx = point.x - c.x, dy = point.y - c.y
+            if dx * dx + dy * dy <= activationRadius * activationRadius { return zone }
+        }
+        return nil
+    }
+
+    /// Snap target: an activation circle wins over zone areas; otherwise the topmost zone.
+    public static func targetZone(at point: CGPoint, profile: Profile, area: CGRect) -> Zone? {
+        activationZone(at: point, profile: profile, area: area) ?? topmostZone(at: point, profile: profile, area: area)
+    }
+
     /// Topmost zone (last in array, D1) whose point rect contains `point` (CG coords, half-open).
     public static func topmostZone(at point: CGPoint, profile: Profile, area: CGRect) -> Zone? {
         for zone in profile.zones.reversed() {
@@ -136,7 +160,7 @@ public struct SnapSession: Equatable, Sendable {
     public func overlay(cursor: CGPoint, suppressed: Bool, screens: [ResolvedDisplay]) -> OverlayState? {
         guard isActive, !suppressed, let i = ZoneHitTester.screenIndex(at: cursor, screens: screens) else { return nil }
         let s = screens[i]
-        let zone = ZoneHitTester.topmostZone(at: cursor, profile: s.profile, area: s.display.referenceArea)
+        let zone = ZoneHitTester.targetZone(at: cursor, profile: s.profile, area: s.display.referenceArea)
         return OverlayState(screenIndex: i, zoneId: zone?.id)
     }
 
@@ -151,7 +175,7 @@ public struct SnapSession: Equatable, Sendable {
             if suppressed { return .abort(.suppressed) }
             guard let i = ZoneHitTester.screenIndex(at: cursor, screens: screens) else { return .abort(.noScreen) }
             let s = screens[i]
-            guard let zone = ZoneHitTester.topmostZone(at: cursor, profile: s.profile, area: s.display.referenceArea) else {
+            guard let zone = ZoneHitTester.targetZone(at: cursor, profile: s.profile, area: s.display.referenceArea) else {
                 return .abort(.noZone)
             }
             let rect = ZoneGeometry.pointRect(for: zone.rect, in: s.display.referenceArea)

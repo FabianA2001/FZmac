@@ -197,6 +197,8 @@ struct Inspector: View {
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     Divider()
                 }
+                ZoneList(model: model)
+                Divider()
                 if let z = model.selectedZone {
                     Text("Zone").font(.headline)
                     TextField("Name", text: Binding(get: { z.name }, set: { model.renameSelectedZone($0) }))
@@ -209,12 +211,86 @@ struct Inspector: View {
                         Button("Send to Back") { model.sendToBack() }
                     }
                     .controlSize(.small)
+                    activationControls(z)
                     Button("Delete Zone", role: .destructive) { model.deleteSelectedZone() }
                 } else {
                     Text("No zone selected").foregroundStyle(.secondary)
                 }
             }
             .padding(10)
+        }
+    }
+}
+
+extension Inspector {
+    /// Activation circle controls (R-F2-7): the circle exists only after it is placed actively.
+    @ViewBuilder
+    func activationControls(_ z: Zone) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Activation Circle").font(.subheadline).fontWeight(.semibold)
+            if model.placingActivation {
+                Text("Click in the preview to place the circle (Esc cancels).")
+                    .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                Button("Cancel Placement") { model.placingActivation = false }.controlSize(.small)
+            } else if let a = z.activationPoint {
+                Text(String(format: "At %.1f%%, %.1f%% – dragging onto it selects this zone, even if other zones cover it.",
+                            a.x * 100, a.y * 100))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Button("Move…") { model.togglePlacingActivation() }
+                    Button("Remove") { model.removeActivation() }
+                }
+                .controlSize(.small)
+            } else {
+                Text("Optional. Use it to reach zones that are covered by other zones.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button("Place Activation Circle") { model.togglePlacingActivation() }.controlSize(.small)
+            }
+        }
+    }
+}
+
+/// All zones of the profile shown in the preview, topmost first (F1).
+struct ZoneList: View {
+    @ObservedObject var model: EditorModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("Zones").font(.headline)
+                Spacer()
+                Button("Add Zone") { model.addDefaultZone() }.controlSize(.small)
+                    .disabled(model.selectedProfile == nil)
+            }
+            if model.zones.isEmpty {
+                Text("No zones – draw one in the preview or click Add Zone")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(ZoneEditing.listRows(model.zones), id: \.zone.id) { row in
+                let z = row.zone
+                let selected = z.id == model.selectedZoneId
+                HStack(spacing: 6) {
+                    Text("#\(row.number)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .frame(width: 26, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(z.name.isEmpty ? "Zone" : z.name).lineLimit(1)
+                        Text(String(format: "%.1f, %.1f · %.1f×%.1f %%", z.x * 100, z.y * 100, z.width * 100, z.height * 100))
+                            .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if z.activationPoint != nil {
+                        Image(systemName: "smallcircle.filled.circle").help("Has an activation circle")
+                    }
+                }
+                .padding(.horizontal, 6).padding(.vertical, 3)
+                .background(selected ? Color.accentColor.opacity(0.25) : Color.clear)
+                .clipShape(RoundedRectangle(cornerRadius: 5))
+                .contentShape(Rectangle())
+                .onTapGesture { model.selectZone(z.id) }
+            }
+            if model.zones.count > 1 {
+                Text("Top of the list = topmost zone.").font(.caption2).foregroundStyle(.tertiary)
+            }
         }
     }
 }

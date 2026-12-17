@@ -56,6 +56,7 @@ Shared by the Zone Editor (read/write) and the Window Manager (read-only).
 | `zones[].id` | string | yes | Unique within the whole file. |
 | `zones[].name` | string | no | Default `""`. |
 | `zones[].x,y,width,height` | number | yes | Finite. `x,y ≥ 0`, `width,height > 0`, `x+width ≤ 1`, `y+height ≤ 1` (ε = 1e-6). Origin is the top-left of the reference area. |
+| `zones[].activationPoint` | object | no | F2. `{ "x": n, "y": n }`, both finite and within 0…1 (normalized in the reference area, origin top-left). Absent = no activation circle. Additive field, `schemaVersion` stays 1. |
 | `monitors` | array | no | Default `[]`. Keys unique. |
 | `monitors[].key` | string | yes | `edid:<vendor>:<model>:<serial>` or `uuid:<UUID>`. |
 | `monitors[].profileId` | string | yes | Must reference an existing profile. |

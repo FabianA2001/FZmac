@@ -76,6 +76,10 @@ Requirement IDs (`R-…`) are referenced by `acceptance-criteria.md` and the tes
 - R-WM-2: Checks the Accessibility permission on start and keeps checking every 2 s until it is granted. Guides the user (alert + settings link) and never automates the grant.
 - R-WM-3: `--diagnose` CLI flag prints the detected displays, keys and resolved profiles, then exits (no permission prompt) **[A]**.
 
+### Feature extensions
+- **F1 Zone list + "Add Zone" button** (Zone Editor): `spec/features/F1-zone-list.md` (R-F1-1..8).
+- **F2 Activation circle** (optional per zone; reaches zones covered by others): `spec/features/F2-activation-circle.md` (R-F2-1..11). It changes R-ZONE-5/R-SNAP-2: an activation circle under the cursor takes priority over the topmost-zone rule.
+
 ## 4. Non-functional
 
 - R-NF-1 Reliability first; never guess (spec §1.1).
